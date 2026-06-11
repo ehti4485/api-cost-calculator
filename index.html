@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI API Cost Calculator</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #eeede8;
+      --text-primary: #1a1a1a;
+      --text-secondary: #666660;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --green: #1D9E75;
+      --green-bg: #E1F5EE;
+      --green-text: #0F6E56;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --bg-tertiary: #242422;
+        --text-primary: #e8e8e4;
+        --text-secondary: #999990;
+        --border: rgba(255,255,255,0.1);
+        --border-md: rgba(255,255,255,0.2);
+        --green-bg: #04342C;
+        --green-text: #9FE1CB;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header { margin-bottom: 2rem; text-align: center; }
+    header h1 { font-size: 26px; font-weight: 600; margin-bottom: 6px; }
+    header p { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 15px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-group input:focus { border-color: var(--green); }
+
+    .slider-section { margin-top: 1.25rem; }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .slider-header span:last-child { font-weight: 500; color: var(--text-primary); }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .token-info {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-top: 1rem;
+      line-height: 1.6;
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      padding: 7px 14px;
+      font-size: 13px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-md);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .toggle-btn.active {
+      background: var(--bg);
+      color: var(--text-primary);
+      border-color: var(--green);
+      box-shadow: inset 0 0 0 1px var(--green);
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.25rem;
+    }
+
+    .result-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      transition: border-color 0.2s;
+    }
+
+    .result-card.cheapest { border: 1.5px solid var(--green); }
+
+    .result-card .model-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .result-card .model-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .result-card .cost {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .result-card .cost span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    .result-card .cost-break {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.7;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-md);
+      background: var(--green-bg);
+      color: var(--green-text);
+      font-weight: 400;
+    }
+
+    .bar-wrap { margin-bottom: 10px; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .bar-label strong { color: var(--text-primary); font-weight: 500; }
+    .bar-bg {
+      background: var(--bg-secondary);
+      border-radius: 4px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 10px;
+      border-radius: 4px;
+      transition: width 0.35s ease;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2rem;
+      padding-bottom: 1rem;
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 22px; }
+      .result-card .cost { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1><i class="ti ti-calculator" aria-hidden="true"></i> AI API Cost Calculator</h1>
+    <p>ChatGPT, Claude, Gemini aur Deepseek ki API costs — ek jagah compare karein</p>
+  </header>
+
+  <div class="card">
+    <div class="card-title">Tokens aur Requests</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label for="inputTokens">Input tokens (prompt)</label>
+        <input type="number" id="inputTokens" value="10000" min="1" oninput="calculate()" />
+      </div>
+      <div class="input-group">
+        <label for="outputTokens">Output tokens (response)</label>
+        <input type="number" id="outputTokens" value="2000" min="1" oninput="calculate()" />
+      </div>
+      <div class="input-group">
+        <label for="requests">Requests per month</label>
+        <input type="number" id="requests" value="1000" min="1" oninput="calculate()" />
+      </div>
+    </div>
+
+    <div class="slider-section">
+      <div class="slider-header">
+        <span>Quick preset</span>
+        <span id="presetLabel">Report (~10k/2k tokens)</span>
+      </div>
+      <input type="range" id="presetSlider" min="0" max="4" step="1" value="3" oninput="applyPreset(this.value)" />
+      <div class="slider-labels">
+        <span>Tweet</span><span>Email</span><span>Article</span><span>Report</span><span>Book ch.</span>
+      </div>
+    </div>
+
+    <div class="token-info" id="tokenInfo"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Models select karein</div>
+    <div class="toggle-row" id="toggleRow"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Monthly cost comparison</div>
+    <div class="results-grid" id="resultsGrid"></div>
+    <div id="barChart"></div>
+  </div>
+
+  <footer>Prices approximate hain — official docs se verify karein &nbsp;·&nbsp; Updated June 2025</footer>
+
+</div>
+
+<script>
+const MODELS = {
+  gpt4o:          { name: 'GPT-4o',            sub: 'OpenAI',    inputPer1M: 2.50,  outputPer1M: 10.00, color: '#378ADD' },
+  gpt4omini:      { name: 'GPT-4o mini',        sub: 'OpenAI',    inputPer1M: 0.15,  outputPer1M: 0.60,  color: '#185FA5' },
+  claude35sonnet: { name: 'Claude 3.5 Sonnet',  sub: 'Anthropic', inputPer1M: 3.00,  outputPer1M: 15.00, color: '#7F77DD' },
+  claude3haiku:   { name: 'Claude 3 Haiku',     sub: 'Anthropic', inputPer1M: 0.25,  outputPer1M: 1.25,  color: '#534AB7' },
+  gemini15pro:    { name: 'Gemini 1.5 Pro',     sub: 'Google',    inputPer1M: 1.25,  outputPer1M: 5.00,  color: '#1D9E75' },
+  geminiflash:    { name: 'Gemini Flash 1.5',   sub: 'Google',    inputPer1M: 0.075, outputPer1M: 0.30,  color: '#0F6E56' },
+  deepseekv3:     { name: 'Deepseek V3',        sub: 'Deepseek',  inputPer1M: 0.27,  outputPer1M: 1.10,  color: '#D85A30' },
+  deepseekr1:     { name: 'Deepseek R1',        sub: 'Deepseek',  inputPer1M: 0.55,  outputPer1M: 2.19,  color: '#993C1D' },
+};
+
+const PRESETS = [
+  { label: 'Tweet (~50/20 tokens)',          input: 50,    output: 20   },
+  { label: 'Email (~300/150 tokens)',         input: 300,   output: 150  },
+  { label: 'Article (~2000/500 tokens)',      input: 2000,  output: 500  },
+  { label: 'Report (~10k/2k tokens)',         input: 10000, output: 2000 },
+  { label: 'Book chapter (~50k/8k tokens)',   input: 50000, output: 8000 },
+];
+
+let activeModels = new Set(Object.keys(MODELS));
+
+function buildToggles() {
+  const row = document.getElementById('toggleRow');
+  for (const [key, m] of Object.entries(MODELS)) {
+    const btn = document.createElement('button');
+    btn.className = 'toggle-btn active';
+    btn.textContent = m.name;
+    btn.onclick = () => {
+      if (activeModels.has(key)) {
+        if (activeModels.size <= 2) return;
+        activeModels.delete(key);
+        btn.classList.remove('active');
+      } else {
+        activeModels.add(key);
+        btn.classList.add('active');
+      }
+      calculate();
+    };
+    row.appendChild(btn);
+  }
+}
+
+function applyPreset(idx) {
+  const p = PRESETS[idx];
+  document.getElementById('inputTokens').value = p.input;
+  document.getElementById('outputTokens').value = p.output;
+  document.getElementById('presetLabel').textContent = p.label;
+  calculate();
+}
+
+function fmt(n) {
+  if (n < 0.001) return '$' + n.toFixed(6);
+  if (n < 0.01)  return '$' + n.toFixed(5);
+  if (n < 1)     return '$' + n.toFixed(4);
+  if (n < 100)   return '$' + n.toFixed(2);
+  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function tokenDesc(inp, out) {
+  const t = inp + out;
+  if (t < 200)   return inp + ' input + ' + out + ' output token — ek tweet ya short message jitne.';
+  if (t < 1000)  return inp.toLocaleString() + ' input + ' + out.toLocaleString() + ' output — ek email jitne.';
+  if (t < 5000)  return inp.toLocaleString() + ' input + ' + out.toLocaleString() + ' output — takriban ek article jitne.';
+  if (t < 20000) return inp.toLocaleString() + ' input + ' + out.toLocaleString() + ' output — ek lambi report jitne.';
+  return inp.toLocaleString() + ' input + ' + out.toLocaleString() + ' output — ek book chapter jitne.';
+}
+
+function calculate() {
+  const inp  = Math.max(1, parseInt(document.getElementById('inputTokens').value)  || 0);
+  const out  = Math.max(1, parseInt(document.getElementById('outputTokens').value) || 0);
+  const reqs = Math.max(1, parseInt(document.getElementById('requests').value)      || 0);
+
+  document.getElementById('tokenInfo').textContent = tokenDesc(inp, out);
+
+  const results = [];
+  for (const [key, m] of Object.entries(MODELS)) {
+    if (!activeModels.has(key)) continue;
+    const perReq  = (inp / 1_000_000) * m.inputPer1M + (out / 1_000_000) * m.outputPer1M;
+    const monthly = perReq * reqs;
+    results.push({ key, m, perReq, monthly });
+  }
+  results.sort((a, b) => a.monthly - b.monthly);
+
+  const maxCost = results[results.length - 1]?.monthly || 1;
+  const cheapest = results[0];
+
+  document.getElementById('resultsGrid').innerHTML = results.map(r => `
+    <div class="result-card ${r === cheapest ? 'cheapest' : ''}">
+      <div class="model-name">${r.m.name} ${r === cheapest ? '<span class="badge">Sab se sasta</span>' : ''}</div>
+      <div class="model-sub">${r.m.sub}</div>
+      <div class="cost">${fmt(r.monthly)}<span>/mo</span></div>
+      <div class="cost-break">
+        Per request: ${fmt(r.perReq)}<br>
+        In: $${r.m.inputPer1M}/1M &nbsp;·&nbsp; Out: $${r.m.outputPer1M}/1M
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('barChart').innerHTML = results.map(r => {
+    const pct = Math.max(2, (r.monthly / maxCost) * 100);
+    return `<div class="bar-wrap">
+      <div class="bar-label">
+        <span>${r.m.name} <span style="font-size:11px;opacity:0.6;">${r.m.sub}</span></span>
+        <strong>${fmt(r.monthly)}</strong>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${r.m.color};"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+buildToggles();
+calculate();
+</script>
+</body>
+</html>
